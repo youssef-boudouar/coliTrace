@@ -4,9 +4,9 @@ services:
     environment:
       POSTGRES_USER: sdms
       POSTGRES_PASSWORD: sdms
-      POSTGRES_DB: sdms
+      POSTGRES_DB: colitrace
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 volumes:
