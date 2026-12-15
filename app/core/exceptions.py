@@ -1,0 +1,22 @@
+class SDMSException(Exception):
+    """Base class for every business error in the project."""
+
+    def __init__(self, message: str):
+        self.message = message
+        super().__init__(message)
+
+
+class NotFoundException(SDMSException):
+    """A resource does not exist"""
+
+
+class ConflictException(SDMSException):
+    """The request conflicts with the current state or with existing data"""
+
+
+class ForbiddenException(SDMSException):
+    """This actor is not allowed to do this"""
+
+
+class BusinessRuleException(SDMSException):
+    """A business rule is not respected"""
