@@ -2,6 +2,8 @@ from fastapi import FastAPI
 
 from app.core.exception_handlers import register_exception_handlers
 from app.core.logger import setup_logging
+from app.modules.zones.router import router as zones_router
+
 
 setup_logging()
 
@@ -12,6 +14,7 @@ app = FastAPI(
 )
 
 register_exception_handlers(app)
+app.include_router(zones_router)   
 
 
 @app.get("/", tags=["root"])
