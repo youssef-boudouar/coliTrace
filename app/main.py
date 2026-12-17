@@ -1,11 +1,24 @@
 from fastapi import FastAPI
 
+from app.core.exception_handlers import register_exception_handlers
+from app.core.logger import setup_logging
+
+setup_logging()
+
 app = FastAPI(
     title="ColiTrace",
-    description="Smart Delivery Management System",
+    description="SmartLogi SDMS: Smart Delivery Management System",
+    version="0.1.0",
 )
 
+register_exception_handlers(app)
 
-@app.get("/health")
+
+@app.get("/", tags=["root"])
+def root():
+    return {"name": "ColiTrace", "message": "SDMS API is running", "docs": "/docs"}
+
+
+@app.get("/health", tags=["root"])
 def health():
     return {"status": "ok"}
