@@ -34,7 +34,7 @@ class Colis(Base):
     statut: Mapped[Statut] = mapped_column(
         SAEnum(Statut, native_enum=False, length=20), default=Statut.CREE)
     priorite: Mapped[Priorite] = mapped_column(
-        SAEnum(Priorite, native_enum=False, length=20), default=Priorite.NORMAL)
+        SAEnum(Priorite, native_enum=False, length=20), default=Priorite.NORMALE)
     ville_destination: Mapped[str] = mapped_column(String(100))
     date_creation: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()) # autofill the date when the row is inserted
