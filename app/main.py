@@ -5,6 +5,7 @@ from app.core.logger import setup_logging
 from app.modules.zones.router import router as zones_router
 from app.modules.clients.router import router as clients_router
 from app.modules.destinataires.router import router as destinataires_router
+from app.modules.livreurs.router import router as livreurs_router
 
 
 setup_logging()
@@ -19,6 +20,7 @@ register_exception_handlers(app)
 app.include_router(zones_router)   
 app.include_router(clients_router)
 app.include_router(destinataires_router)
+app.include_router(livreurs_router)
 
 
 @app.get("/", tags=["root"])
