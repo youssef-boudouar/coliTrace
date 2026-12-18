@@ -1,0 +1,23 @@
+from fastapi import APIRouter, Depends, Query
+from app.core.pagination import Page
+from app.modules.colis.dependencies import get_colis_service
+from app.modules.colis.schemas import ColisCreate, ColisDetail, ColisRead
+from app.modules.colis.service import ColisService
+
+router = APIRouter(prefix="/colis", tags=["colis"])
+
+@router.post("", response_model=ColisDetail, status_code=201)
+def create_colis(data: ColisCreate, service: ColisService = Depends(get_colis_service)):
+    return service.create(data)
+
+@router.get("", response_model=Page[ColisRead])
+def list_colis(
+    page: int = Query(1, ge=1),
+    size: int = Query(10, ge=1, le=100),
+    service: ColisService = Depends(get_colis_service),
+):
+    return service.list_all(page, size)
+
+@router.get("/{colis_id}", response_model=ColisDetail)
+def get_colis(colis_id: int, service: ColisService = Depends(get_colis_service)):
+    return service.get(colis_id)

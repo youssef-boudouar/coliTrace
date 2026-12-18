@@ -1,0 +1,68 @@
+import secrets
+from sqlalchemy.orm import Session
+from app.core.pagination import Page
+from app.modules.clients.service import ClientService
+from app.modules.colis.exceptions import ColisNotFoundException
+from app.modules.colis.mapper import to_detail, to_entity, to_read
+from app.modules.colis.models import Colis, HistoriqueLivraison, Statut
+from app.modules.colis.repository import ColisRepository
+from app.modules.colis.schemas import ColisCreate, ColisDetail, ColisRead
+from app.modules.colis.service import ColisService
+from app.modules.destinataires.service import DestinataireService
+from app.modules.zones.service import ZoneService
+
+class ColisServiceImpl(ColisService):
+    def __init__(
+        self,
+        db: Session,
+        repo: ColisRepository,
+        client_service: ClientService,
+        destinataire_service: DestinataireService,
+        zone_service: ZoneService,
+    ):
+        self.db = db
+        self.repo = repo
+        self.client_service = client_service
+        self.destinataire_service = destinataire_service
+        self.zone_service = zone_service
+
+    def _get_or_404(self, colis_id: int) -> Colis:
+        colis = self.repo.get_by_id(colis_id)
+        if colis is None:
+            raise ColisNotFoundException(colis_id)
+        return colis
+
+    def _detail(self, colis_id: int) -> ColisDetail:
+        colis = self.repo.get_with_historiques(colis_id)
+        if colis is None:
+            raise ColisNotFoundException(colis_id)
+        return to_detail(colis)
+
+    def _add_historique(self, colis: Colis, commentaire: str) -> None:
+        self.repo.add_historique(
+            HistoriqueLivraison(id_colis=colis.id, statut=colis.statut, commentaire=commentaire)
+        )
+
+    def _generate_numero_suivi(self) -> str:
+        while True:
+            numero = "COL-" + secrets.token_hex(5).upper()   # 10 uppercase hex chars
+            if not self.repo.exists_numero_suivi(numero):
+                return numero
+
+    def create(self, data: ColisCreate) -> ColisDetail:
+        self.client_service.get(data.id_client_expediteur)    # raises ClientNotFoundException
+        self.destinataire_service.get(data.id_destinataire)   # raises DestinataireNotFoundException
+        self.zone_service.get(data.id_zone)                   # raises ZoneNotFoundException
+        colis = to_entity(data, self._generate_numero_suivi())
+        colis.statut = Statut.CREE
+        self.repo.add(colis)
+        self._add_historique(colis, "Colis créé")
+        self.db.commit()                                      # the ONLY commit
+        return self._detail(colis.id)
+
+    def get(self, colis_id: int) -> ColisDetail:
+        return self._detail(colis_id)
+
+    def list_all(self, page: int, size: int) -> Page[ColisRead]:
+        colis, total = self.repo.find_all(page, size)
+        return Page.create([to_read(c) for c in colis], total, page, size)
