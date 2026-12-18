@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Query
 from app.core.pagination import Page
 from app.modules.colis.dependencies import get_colis_service
-from app.modules.colis.schemas import ColisCreate, ColisDetail, ColisRead, StatutChange
+from app.modules.colis.schemas import ColisCreate, ColisDetail, ColisRead, LivreurAssign, StatutChange
 from app.modules.colis.service import ColisService
 
 router = APIRouter(prefix="/colis", tags=["colis"])
@@ -27,3 +27,13 @@ def change_statut(
     colis_id: int, data: StatutChange, service: ColisService = Depends(get_colis_service)
 ):
     return service.change_statut(colis_id, data)
+
+@router.put("/{colis_id}/livreur", response_model=ColisDetail)
+def assign_livreur(
+    colis_id: int, data: LivreurAssign, service: ColisService = Depends(get_colis_service)
+):
+    return service.assign_livreur(colis_id, data)
+
+@router.delete("/{colis_id}/livreur", response_model=ColisDetail)
+def unassign_livreur(colis_id: int, service: ColisService = Depends(get_colis_service)):
+    return service.unassign_livreur(colis_id)
