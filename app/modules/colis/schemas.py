@@ -37,3 +37,7 @@ class HistoriqueRead(BaseModel):
 
 class ColisDetail(ColisRead):
     historiques: list[HistoriqueRead]
+
+class StatutChange(BaseModel):
+    statut: Statut
+    commentaire: str | None = Field(default=None, max_length=500)

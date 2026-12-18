@@ -6,8 +6,9 @@ from app.modules.colis.exceptions import ColisNotFoundException
 from app.modules.colis.mapper import to_detail, to_entity, to_read
 from app.modules.colis.models import Colis, HistoriqueLivraison, Statut
 from app.modules.colis.repository import ColisRepository
-from app.modules.colis.schemas import ColisCreate, ColisDetail, ColisRead
+from app.modules.colis.schemas import ColisCreate, ColisDetail, ColisRead, StatutChange
 from app.modules.colis.service import ColisService
+from app.modules.colis.state_machine import check_transition
 from app.modules.destinataires.service import DestinataireService
 from app.modules.zones.service import ZoneService
 
@@ -38,7 +39,7 @@ class ColisServiceImpl(ColisService):
             raise ColisNotFoundException(colis_id)
         return to_detail(colis)
 
-    def _add_historique(self, colis: Colis, commentaire: str) -> None:
+    def _add_historique(self, colis: Colis, commentaire: str | None) -> None:
         self.repo.add_historique(
             HistoriqueLivraison(id_colis=colis.id, statut=colis.statut, commentaire=commentaire)
         )
@@ -66,3 +67,11 @@ class ColisServiceImpl(ColisService):
     def list_all(self, page: int, size: int) -> Page[ColisRead]:
         colis, total = self.repo.find_all(page, size)
         return Page.create([to_read(c) for c in colis], total, page, size)
+
+    def change_statut(self, colis_id: int, data: StatutChange) -> ColisDetail:
+        colis = self._get_or_404(colis_id)
+        check_transition(colis.statut, data.statut)           # raises InvalidStatusTransitionException
+        colis.statut = data.statut
+        self._add_historique(colis, data.commentaire)
+        self.db.commit()                                      # statut + historique together
+        return self._detail(colis.id)
