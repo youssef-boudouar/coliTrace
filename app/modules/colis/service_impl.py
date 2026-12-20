@@ -1,3 +1,4 @@
+import logging
 import secrets
 from sqlalchemy.orm import Session
 from app.core.pagination import Page
@@ -5,8 +6,10 @@ from app.modules.clients.service import ClientService
 from app.modules.colis import storage
 from app.modules.colis.exceptions import (
     ColisNotAssignableException, ColisNotDeletableException, ColisNotEditableException,
-    ColisNotFoundException, InvalidDateRangeException, NumeroSuiviNotFoundException, InvalidPreuveFileException, LivreurZoneMismatchException,
-    PreuveNotAllowedException, PreuveRequiredException, PrioriteLockedException,
+    ColisNotFoundException, InvalidDateRangeException, InvalidPreuveFileException,
+    InvalidStatusTransitionException, LivreurZoneMismatchException,
+    NumeroSuiviNotFoundException, PreuveNotAllowedException, PreuveRequiredException,
+    PrioriteLockedException,
 )
 from app.modules.colis.mapper import to_detail, to_entity, to_read
 from app.modules.colis.models import Colis, HistoriqueLivraison, Statut
@@ -20,6 +23,8 @@ from app.modules.colis.state_machine import check_transition
 from app.modules.destinataires.service import DestinataireService
 from app.modules.livreurs.service import LivreurService
 from app.modules.zones.service import ZoneService
+
+logger = logging.getLogger(__name__)
 
 # a livreur can only be (un)assigned before the colis leaves the stock
 ASSIGNABLE_STATUTS = {Statut.CREE, Statut.COLLECTE, Statut.EN_STOCK}
@@ -90,6 +95,7 @@ class ColisServiceImpl(ColisService):
         self.repo.add(colis)
         self._add_historique(colis, "Colis créé")
         self.db.commit()                                      # the ONLY commit
+        logger.info("Colis %s créé (%s)", colis.id, colis.numero_suivi)
         return self._detail(colis.id)
 
     def get(self, colis_id: int) -> ColisDetail:
@@ -112,31 +118,46 @@ class ColisServiceImpl(ColisService):
 
     def change_statut(self, colis_id: int, data: StatutChange) -> ColisDetail:
         colis = self._get_or_404(colis_id)
-        check_transition(colis.statut, data.statut)           # raises InvalidStatusTransitionException
+        try:
+            check_transition(colis.statut, data.statut)       # raises InvalidStatusTransitionException
+        except InvalidStatusTransitionException:
+            logger.warning(
+                "Colis %s : transition refusée %s -> %s", colis.id, colis.statut.value, data.statut.value
+            )
+            raise
         if data.statut == Statut.LIVRE and not colis.chemin_preuve_livraison:
             raise PreuveRequiredException(colis.id)
+        ancien = colis.statut
         colis.statut = data.statut
         self._add_historique(colis, data.commentaire)
         self.db.commit()                                      # statut + historique together
+        logger.info("Colis %s : statut %s -> %s", colis.id, ancien.value, data.statut.value)
         return self._detail(colis.id)
 
     def assign_livreur(self, colis_id: int, data: LivreurAssign) -> ColisDetail:
         colis = self._get_or_404(colis_id)
         livreur = self.livreur_service.get(data.id_livreur)   # raises LivreurNotFoundException
         if livreur.id_zone != colis.id_zone:
+            logger.warning(
+                "Colis %s : livreur %s refusé, zone %s au lieu de %s",
+                colis.id, livreur.id, livreur.id_zone, colis.id_zone,
+            )
             raise LivreurZoneMismatchException(livreur.id, livreur.id_zone, colis.id_zone)
         self._check_assignable(colis)
         colis.id_livreur = livreur.id
         self._add_historique(colis, f"Livreur {livreur.id} affecté")
         self.db.commit()
+        logger.info("Colis %s : livreur %s affecté", colis.id, livreur.id)
         return self._detail(colis.id)
 
     def unassign_livreur(self, colis_id: int) -> ColisDetail:
         colis = self._get_or_404(colis_id)
         self._check_assignable(colis)
+        ancien_livreur = colis.id_livreur
         colis.id_livreur = None
         self._add_historique(colis, "Livreur désaffecté")
         self.db.commit()
+        logger.info("Colis %s : livreur %s désaffecté", colis.id, ancien_livreur)
         return self._detail(colis.id)
 
     def upload_preuve(self, colis_id: int, content: bytes) -> ColisDetail:
@@ -155,6 +176,7 @@ class ColisServiceImpl(ColisService):
             raise
         if ancien:                                            # a new proof replaces the old file
             storage.delete_file(ancien)
+        logger.info("Colis %s : preuve de livraison enregistrée (%s)", colis.id, extension)
         return self._detail(colis.id)
 
     def update(self, colis_id: int, data: ColisCreate) -> ColisDetail:
@@ -164,12 +186,16 @@ class ColisServiceImpl(ColisService):
         self.client_service.get(data.id_client_expediteur)
         self.destinataire_service.get(data.id_destinataire)
         zone = self.zone_service.get(data.id_zone)
+        livreur_retire = None
         if colis.id_livreur is not None and zone.id != colis.id_zone:
+            livreur_retire = colis.id_livreur
             colis.id_livreur = None   # the assigned livreur belongs to the old zone
         for field, value in data.model_dump().items():
             setattr(colis, field, value)
         self._add_historique(colis, "Colis modifié")
         self.db.commit()
+        if livreur_retire is not None:
+            logger.info("Colis %s : livreur %s désaffecté (changement de zone)", colis.id, livreur_retire)
         return self._detail(colis.id)
 
     def delete(self, colis_id: int) -> None:
@@ -178,6 +204,7 @@ class ColisServiceImpl(ColisService):
             raise ColisNotDeletableException(colis.id, colis.statut)
         self.repo.delete(colis)
         self.db.commit()
+        logger.info("Colis %s supprimé", colis_id)
 
     def change_priorite(self, colis_id: int, data: PrioriteChange) -> ColisDetail:
         colis = self._get_or_404(colis_id)
