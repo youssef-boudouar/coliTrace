@@ -31,6 +31,13 @@ class ColisRepository:
             .where(Colis.id == colis_id)
         )
 
+    def get_by_numero_suivi(self, numero_suivi: str) -> Colis | None:
+        return self.db.scalar(
+            select(Colis)
+            .options(selectinload(Colis.historiques))
+            .where(Colis.numero_suivi == numero_suivi)
+        )
+
     def exists_numero_suivi(self, numero_suivi: str) -> bool:
         return self.db.scalar(
             select(Colis.id).where(Colis.numero_suivi == numero_suivi)

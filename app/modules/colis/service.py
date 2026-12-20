@@ -13,6 +13,9 @@ class ColisService(ABC):
     def get(self, colis_id: int) -> ColisDetail: ...
 
     @abstractmethod
+    def get_by_numero_suivi(self, numero_suivi: str) -> ColisDetail: ...
+
+    @abstractmethod
     def list_all(
         self, page: int, size: int, filters: ColisFilters, sort_by: SortField, order: SortOrder
     ) -> Page[ColisRead]: ...

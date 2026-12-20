@@ -66,3 +66,8 @@ class PrioriteLockedException(BusinessRuleException):
 class InvalidDateRangeException(BusinessRuleException):
     def __init__(self):
         super().__init__("date_creation_min doit être antérieure ou égale à date_creation_max")
+
+
+class NumeroSuiviNotFoundException(NotFoundException):
+    def __init__(self, numero_suivi: str):
+        super().__init__(f"Aucun colis avec le numéro de suivi {numero_suivi}")

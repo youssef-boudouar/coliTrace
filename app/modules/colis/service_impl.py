@@ -5,7 +5,7 @@ from app.modules.clients.service import ClientService
 from app.modules.colis import storage
 from app.modules.colis.exceptions import (
     ColisNotAssignableException, ColisNotDeletableException, ColisNotEditableException,
-    ColisNotFoundException, InvalidDateRangeException, InvalidPreuveFileException, LivreurZoneMismatchException,
+    ColisNotFoundException, InvalidDateRangeException, NumeroSuiviNotFoundException, InvalidPreuveFileException, LivreurZoneMismatchException,
     PreuveNotAllowedException, PreuveRequiredException, PrioriteLockedException,
 )
 from app.modules.colis.mapper import to_detail, to_entity, to_read
@@ -94,6 +94,12 @@ class ColisServiceImpl(ColisService):
 
     def get(self, colis_id: int) -> ColisDetail:
         return self._detail(colis_id)
+
+    def get_by_numero_suivi(self, numero_suivi: str) -> ColisDetail:
+        colis = self.repo.get_by_numero_suivi(numero_suivi)
+        if colis is None:
+            raise NumeroSuiviNotFoundException(numero_suivi)
+        return to_detail(colis)
 
     def list_all(
         self, page: int, size: int, filters: ColisFilters, sort_by: SortField, order: SortOrder
