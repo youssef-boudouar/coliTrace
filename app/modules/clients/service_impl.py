@@ -38,7 +38,7 @@ class ClientServiceImpl(ClientService):
 
     def update(self, client_id: int, data: ClientUpdate) -> ClientRead:
         client = self._get_or_404(client_id)
-        changes = data.model_dump(exclude_unset=True)
+        changes = data.model_dump(exclude_unset=True, exclude_none=True)
         new_email = changes.get("email")
         if new_email and new_email != client.email and self.repo.get_by_email(new_email):
             raise ClientEmailAlreadyExistsException(new_email)

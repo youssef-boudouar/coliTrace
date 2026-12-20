@@ -39,7 +39,7 @@ class LivreurServiceImpl(LivreurService):
 
     def update(self, livreur_id: int, data: LivreurUpdate) -> LivreurRead:
         livreur = self._get_or_404(livreur_id)
-        changes = data.model_dump(exclude_unset=True)
+        changes = data.model_dump(exclude_unset=True, exclude_none=True)
         new_zone = changes.get("id_zone")
         if new_zone is not None and new_zone != livreur.id_zone:
             self.zone_service.get(new_zone)

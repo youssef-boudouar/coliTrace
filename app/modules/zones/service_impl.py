@@ -38,7 +38,7 @@ class ZoneServiceImpl(ZoneService):
 
     def update(self, zone_id: int, data: ZoneUpdate) -> ZoneRead:
         zone = self._get_or_404(zone_id)
-        changes = data.model_dump(exclude_unset=True)
+        changes = data.model_dump(exclude_unset=True, exclude_none=True)
         new_code = changes.get("code_postal")
         if new_code and new_code != zone.code_postal and self.repo.get_by_code_postal(new_code):
             raise ZoneCodePostalAlreadyExistsException(new_code)

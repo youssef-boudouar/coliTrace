@@ -34,7 +34,7 @@ class DestinataireServiceImpl(DestinataireService):
 
     def update(self, destinataire_id: int, data: DestinataireUpdate) -> DestinataireRead:
         destinataire = self._get_or_404(destinataire_id)
-        changes = data.model_dump(exclude_unset=True)
+        changes = data.model_dump(exclude_unset=True, exclude_none=True)
         for field, value in changes.items():
             setattr(destinataire, field, value)
         self.db.commit()
