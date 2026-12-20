@@ -20,3 +20,6 @@ class ColisService(ABC):
 
     @abstractmethod
     def unassign_livreur(self, colis_id: int) -> ColisDetail: ...
+
+    @abstractmethod
+    def upload_preuve(self, colis_id: int, content: bytes) -> ColisDetail: ...

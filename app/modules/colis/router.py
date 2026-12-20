@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 from app.core.pagination import Page
 from app.modules.colis.dependencies import get_colis_service
 from app.modules.colis.schemas import ColisCreate, ColisDetail, ColisRead, LivreurAssign, StatutChange
 from app.modules.colis.service import ColisService
+from app.modules.colis.storage import MAX_PREUVE_SIZE
 
 router = APIRouter(prefix="/colis", tags=["colis"])
 
@@ -37,3 +38,12 @@ def assign_livreur(
 @router.delete("/{colis_id}/livreur", response_model=ColisDetail)
 def unassign_livreur(colis_id: int, service: ColisService = Depends(get_colis_service)):
     return service.unassign_livreur(colis_id)
+
+@router.post("/{colis_id}/preuve", response_model=ColisDetail)
+def upload_preuve(
+    colis_id: int,
+    file: UploadFile = File(...),
+    service: ColisService = Depends(get_colis_service),
+):
+    # read one byte more than the limit so the service can tell the file is too big
+    return service.upload_preuve(colis_id, file.file.read(MAX_PREUVE_SIZE + 1))

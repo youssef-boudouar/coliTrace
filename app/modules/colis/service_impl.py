@@ -2,8 +2,10 @@ import secrets
 from sqlalchemy.orm import Session
 from app.core.pagination import Page
 from app.modules.clients.service import ClientService
+from app.modules.colis import storage
 from app.modules.colis.exceptions import (
-    ColisNotAssignableException, ColisNotFoundException, LivreurZoneMismatchException,
+    ColisNotAssignableException, ColisNotFoundException, InvalidPreuveFileException,
+    LivreurZoneMismatchException, PreuveNotAllowedException, PreuveRequiredException,
 )
 from app.modules.colis.mapper import to_detail, to_entity, to_read
 from app.modules.colis.models import Colis, HistoriqueLivraison, Statut
@@ -17,6 +19,19 @@ from app.modules.zones.service import ZoneService
 
 # a livreur can only be (un)assigned before the colis leaves the stock
 ASSIGNABLE_STATUTS = {Statut.CREE, Statut.COLLECTE, Statut.EN_STOCK}
+
+# the type is detected from the file's first bytes, not from the client's Content-Type
+PREUVE_SIGNATURES = {
+    b"\xff\xd8\xff": ".jpg",
+    b"\x89PNG\r\n\x1a\n": ".png",
+    b"%PDF-": ".pdf",
+}
+
+def _preuve_extension(content: bytes) -> str:
+    for signature, extension in PREUVE_SIGNATURES.items():
+        if content.startswith(signature):
+            return extension
+    raise InvalidPreuveFileException("seuls les formats JPEG, PNG et PDF sont acceptés")
 
 class ColisServiceImpl(ColisService):
     def __init__(
@@ -83,6 +98,8 @@ class ColisServiceImpl(ColisService):
     def change_statut(self, colis_id: int, data: StatutChange) -> ColisDetail:
         colis = self._get_or_404(colis_id)
         check_transition(colis.statut, data.statut)           # raises InvalidStatusTransitionException
+        if data.statut == Statut.LIVRE and not colis.chemin_preuve_livraison:
+            raise PreuveRequiredException(colis.id)
         colis.statut = data.statut
         self._add_historique(colis, data.commentaire)
         self.db.commit()                                      # statut + historique together
@@ -105,4 +122,22 @@ class ColisServiceImpl(ColisService):
         colis.id_livreur = None
         self._add_historique(colis, "Livreur désaffecté")
         self.db.commit()
+        return self._detail(colis.id)
+
+    def upload_preuve(self, colis_id: int, content: bytes) -> ColisDetail:
+        colis = self._get_or_404(colis_id)
+        if colis.statut != Statut.EN_TRANSIT:
+            raise PreuveNotAllowedException(colis.id, colis.statut)
+        if len(content) > storage.MAX_PREUVE_SIZE:
+            raise InvalidPreuveFileException("taille maximale de 5 Mo dépassée")
+        extension = _preuve_extension(content)
+        ancien = colis.chemin_preuve_livraison
+        colis.chemin_preuve_livraison = storage.save_file(content, extension)
+        try:
+            self.db.commit()
+        except Exception:
+            storage.delete_file(colis.chemin_preuve_livraison)
+            raise
+        if ancien:                                            # a new proof replaces the old file
+            storage.delete_file(ancien)
         return self._detail(colis.id)

@@ -24,3 +24,20 @@ class ColisNotAssignableException(BusinessRuleException):
             f"Le colis {colis_id} est au statut {statut.value} : l'affectation du livreur "
             f"n'est possible qu'aux statuts CREE, COLLECTE ou EN_STOCK"
         )
+
+class PreuveNotAllowedException(BusinessRuleException):
+    def __init__(self, colis_id: int, statut: Statut):
+        super().__init__(
+            f"Le colis {colis_id} est au statut {statut.value} : la preuve de livraison "
+            f"n'est acceptée qu'au statut EN_TRANSIT"
+        )
+
+class InvalidPreuveFileException(BusinessRuleException):
+    def __init__(self, reason: str):
+        super().__init__(f"Fichier de preuve invalide : {reason}")
+
+class PreuveRequiredException(BusinessRuleException):
+    def __init__(self, colis_id: int):
+        super().__init__(
+            f"Le colis {colis_id} n'a pas de preuve de livraison : impossible de passer à LIVRE"
+        )
