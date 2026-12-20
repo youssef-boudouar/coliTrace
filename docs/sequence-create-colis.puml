@@ -1,0 +1,36 @@
+@startuml sequence-create-colis
+title POST /colis
+autonumber
+
+actor Client
+participant "Router\n(colis/router.py)" as R
+participant "ColisServiceImpl" as S
+participant "Client / Destinataire /\nZone services" as X
+participant "Mapper" as M
+participant "ColisRepository" as Repo
+database "PostgreSQL" as DB
+
+Client -> R : POST /colis (ColisCreate)
+R -> S : create(data)
+S -> X : client_service.get(id_client_expediteur)
+S -> X : destinataire_service.get(id_destinataire)
+S -> X : zone_service.get(id_zone)
+note right: a missing id raises a NotFoundException -> 404
+
+S -> Repo : exists_numero_suivi(numero)
+Repo -> DB : SELECT (loop until unique)
+S -> M : to_entity(data, numero_suivi)
+M --> S : Colis
+S -> S : colis.statut = CREE
+S -> Repo : add(colis)
+Repo -> DB : INSERT colis + flush
+S -> Repo : add_historique(statut CREE, "Colis créé")
+Repo -> DB : INSERT historique_livraisons + flush
+S -> DB : commit()  (single commit, colis + historique together)
+S -> Repo : get_with_historiques(id)
+Repo -> DB : SELECT colis + historiques
+S -> M : to_detail(colis)
+M --> S : ColisDetail
+S --> R : ColisDetail
+R --> Client : 201 Created (ColisDetail)
+@enduml

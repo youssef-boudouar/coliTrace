@@ -1,0 +1,86 @@
+@startuml class-diagram
+title ColiTrace - domain model
+hide empty methods
+
+enum Statut {
+  CREE
+  COLLECTE
+  EN_STOCK
+  EN_TRANSIT
+  LIVRE
+}
+
+enum Priorite {
+  BASSE
+  NORMALE
+  HAUTE
+}
+
+class Zone <<zones>> {
+  +id : int <<PK>>
+  +nom : str(100)
+  +code_postal : str(10) <<unique>>
+}
+
+class ClientExpediteur <<clients>> {
+  +id : int <<PK>>
+  +nom : str(100)
+  +prenom : str(100)
+  +email : str(255) <<unique>>
+  +telephone : str(20)
+  +adresse : str(255)
+}
+
+class Destinataire <<destinataires>> {
+  +id : int <<PK>>
+  +nom : str(100)
+  +prenom : str(100)
+  +email : str(255)
+  +telephone : str(20)
+  +adresse : str(255)
+}
+
+class Livreur <<livreurs>> {
+  +id : int <<PK>>
+  +nom : str(100)
+  +prenom : str(100)
+  +telephone : str(20)
+  +vehicule : str(100)
+  +id_zone : int <<FK zones.id>>
+}
+
+class Colis <<colis>> {
+  +id : int <<PK>>
+  +numero_suivi : str(20) <<unique>>
+  +description : str(500)
+  +poids : Decimal(10,2)
+  +statut : Statut
+  +priorite : Priorite
+  +ville_destination : str(100)
+  +date_creation : datetime <<server default now()>>
+  +chemin_preuve_livraison : str(255) [0..1]
+  +id_client_expediteur : int <<FK clients.id>>
+  +id_destinataire : int <<FK destinataires.id>>
+  +id_zone : int <<FK zones.id>>
+  +id_livreur : int [0..1] <<FK livreurs.id>>
+}
+
+class HistoriqueLivraison <<historique_livraisons>> {
+  +id : int <<PK>>
+  +id_colis : int <<FK colis.id>>
+  +statut : Statut
+  +date_changement : datetime <<server default now()>>
+  +commentaire : str(500) [0..1]
+}
+
+Zone "1" <-- "0..*" Livreur : id_zone
+Zone "1" <-- "0..*" Colis : id_zone
+ClientExpediteur "1" <-- "0..*" Colis : id_client_expediteur
+Destinataire "1" <-- "0..*" Colis : id_destinataire
+Livreur "0..1" <-- "0..*" Colis : id_livreur
+Colis "1" *-- "0..*" HistoriqueLivraison : historiques\n(relationship, cascade all, delete-orphan,\nordered by id)
+
+Colis ..> Statut
+Colis ..> Priorite
+HistoriqueLivraison ..> Statut
+@enduml

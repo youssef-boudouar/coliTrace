@@ -1,0 +1,38 @@
+@startuml state-diagram
+title Colis lifecycle (state_machine.TRANSITIONS)
+hide empty description
+
+[*] --> CREE : POST /colis
+
+CREE --> COLLECTE
+COLLECTE --> EN_STOCK
+EN_STOCK --> EN_TRANSIT
+EN_TRANSIT --> LIVRE : preuve de livraison requise
+LIVRE --> [*]
+
+note right of CREE
+  Only forward, one step at a time:
+  no skipping, no going back.
+  Any other transition -> 422
+  (InvalidStatusTransitionException).
+  Edit and delete allowed only here.
+end note
+
+note right of EN_STOCK
+  Livreur (un)assignment allowed
+  only in CREE, COLLECTE, EN_STOCK.
+  The livreur must belong to the colis zone.
+end note
+
+note right of EN_TRANSIT
+  Proof upload (JPEG, PNG or PDF, max 5 MB)
+  accepted only in this state.
+end note
+
+note right of LIVRE
+  Guard: chemin_preuve_livraison must be set,
+  otherwise 422 (PreuveRequiredException).
+  Final state: no transition out,
+  priorite locked.
+end note
+@enduml
