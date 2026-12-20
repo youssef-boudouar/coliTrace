@@ -1,7 +1,12 @@
+from datetime import datetime
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from app.core.pagination import Page
 from app.modules.colis.dependencies import get_colis_service
-from app.modules.colis.schemas import ColisCreate, ColisDetail, ColisRead, LivreurAssign, PrioriteChange, StatutChange
+from app.modules.colis.models import Priorite, Statut
+from app.modules.colis.schemas import (
+    ColisCreate, ColisDetail, ColisFilters, ColisRead, LivreurAssign, PrioriteChange,
+    SortField, SortOrder, StatutChange,
+)
 from app.modules.colis.service import ColisService
 from app.modules.colis.storage import MAX_PREUVE_SIZE
 
@@ -15,9 +20,22 @@ def create_colis(data: ColisCreate, service: ColisService = Depends(get_colis_se
 def list_colis(
     page: int = Query(1, ge=1),
     size: int = Query(10, ge=1, le=100),
+    statut: Statut | None = None,
+    priorite: Priorite | None = None,
+    id_zone: int | None = None,
+    id_livreur: int | None = None,
+    id_client_expediteur: int | None = None,
+    date_creation_min: datetime | None = None,
+    date_creation_max: datetime | None = None,
+    sort_by: SortField = SortField.DATE_CREATION,
+    order: SortOrder = SortOrder.DESC,
     service: ColisService = Depends(get_colis_service),
 ):
-    return service.list_all(page, size)
+    filters = ColisFilters(
+        statut, priorite, id_zone, id_livreur, id_client_expediteur,
+        date_creation_min, date_creation_max,
+    )
+    return service.list_all(page, size, filters, sort_by, order)
 
 @router.get("/{colis_id}", response_model=ColisDetail)
 def get_colis(colis_id: int, service: ColisService = Depends(get_colis_service)):

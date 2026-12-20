@@ -1,6 +1,9 @@
 from abc import ABC, abstractmethod
 from app.core.pagination import Page
-from app.modules.colis.schemas import ColisCreate, ColisDetail, ColisRead, LivreurAssign, PrioriteChange, StatutChange
+from app.modules.colis.schemas import (
+    ColisCreate, ColisDetail, ColisFilters, ColisRead, LivreurAssign, PrioriteChange,
+    SortField, SortOrder, StatutChange,
+)
 
 class ColisService(ABC):
     @abstractmethod
@@ -10,7 +13,9 @@ class ColisService(ABC):
     def get(self, colis_id: int) -> ColisDetail: ...
 
     @abstractmethod
-    def list_all(self, page: int, size: int) -> Page[ColisRead]: ...
+    def list_all(
+        self, page: int, size: int, filters: ColisFilters, sort_by: SortField, order: SortOrder
+    ) -> Page[ColisRead]: ...
 
     @abstractmethod
     def change_statut(self, colis_id: int, data: StatutChange) -> ColisDetail: ...

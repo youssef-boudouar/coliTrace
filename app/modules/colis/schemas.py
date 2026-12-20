@@ -1,3 +1,5 @@
+import enum
+from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
@@ -48,3 +50,27 @@ class LivreurAssign(BaseModel):
 
 class PrioriteChange(BaseModel):
     priorite: Priorite
+
+
+
+class SortField(str, enum.Enum):
+    """Whitelist of the columns GET /colis can be sorted on."""
+    DATE_CREATION = "date_creation"
+    PRIORITE = "priorite"
+    STATUT = "statut"
+
+
+class SortOrder(str, enum.Enum):
+    ASC = "asc"
+    DESC = "desc"
+
+
+@dataclass
+class ColisFilters:
+    statut: Statut | None = None
+    priorite: Priorite | None = None
+    id_zone: int | None = None
+    id_livreur: int | None = None
+    id_client_expediteur: int | None = None
+    date_creation_min: datetime | None = None
+    date_creation_max: datetime | None = None

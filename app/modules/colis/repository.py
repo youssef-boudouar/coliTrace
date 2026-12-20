@@ -1,6 +1,21 @@
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
-from app.modules.colis.models import Colis, HistoriqueLivraison
+from app.modules.colis.models import Colis, HistoriqueLivraison, Priorite, Statut
+from app.modules.colis.schemas import ColisFilters, SortField, SortOrder
+
+# sort keys are chosen from this fixed mapping, user input never reaches the query.
+# priorite and statut follow their business order, not the alphabetical one.
+SORT_COLUMNS = {
+    SortField.DATE_CREATION: Colis.date_creation,
+    SortField.PRIORITE: case(
+        {Priorite.BASSE: 0, Priorite.NORMALE: 1, Priorite.HAUTE: 2}, value=Colis.priorite
+    ),
+    SortField.STATUT: case(
+        {Statut.CREE: 0, Statut.COLLECTE: 1, Statut.EN_STOCK: 2,
+         Statut.EN_TRANSIT: 3, Statut.LIVRE: 4},
+        value=Colis.statut,
+    ),
+}
 
 class ColisRepository:
     def __init__(self, db: Session):
@@ -21,10 +36,31 @@ class ColisRepository:
             select(Colis.id).where(Colis.numero_suivi == numero_suivi)
         ) is not None
 
-    def find_all(self, page: int, size: int) -> tuple[list[Colis], int]:
-        total = self.db.scalar(select(func.count()).select_from(Colis))
+    def find_all(
+        self, page: int, size: int, filters: ColisFilters,
+        sort_by: SortField, order: SortOrder,
+    ) -> tuple[list[Colis], int]:
+        stmt = select(Colis)
+        if filters.statut is not None:
+            stmt = stmt.where(Colis.statut == filters.statut)
+        if filters.priorite is not None:
+            stmt = stmt.where(Colis.priorite == filters.priorite)
+        if filters.id_zone is not None:
+            stmt = stmt.where(Colis.id_zone == filters.id_zone)
+        if filters.id_livreur is not None:
+            stmt = stmt.where(Colis.id_livreur == filters.id_livreur)
+        if filters.id_client_expediteur is not None:
+            stmt = stmt.where(Colis.id_client_expediteur == filters.id_client_expediteur)
+        if filters.date_creation_min is not None:
+            stmt = stmt.where(Colis.date_creation >= filters.date_creation_min)
+        if filters.date_creation_max is not None:
+            stmt = stmt.where(Colis.date_creation <= filters.date_creation_max)
+        total = self.db.scalar(select(func.count()).select_from(stmt.subquery()))
+        column = SORT_COLUMNS[sort_by]
+        ordering = column.asc() if order == SortOrder.ASC else column.desc()
         rows = self.db.scalars(
-            select(Colis).order_by(Colis.id).offset((page - 1) * size).limit(size)
+            # Colis.id as tie-breaker keeps pages stable
+            stmt.order_by(ordering, Colis.id).offset((page - 1) * size).limit(size)
         ).all()
         return list(rows), total
 

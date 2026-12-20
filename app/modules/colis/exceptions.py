@@ -61,3 +61,8 @@ class PrioriteLockedException(BusinessRuleException):
         super().__init__(
             f"Le colis {colis_id} est déjà LIVRE : sa priorité ne peut plus être modifiée"
         )
+
+
+class InvalidDateRangeException(BusinessRuleException):
+    def __init__(self):
+        super().__init__("date_creation_min doit être antérieure ou égale à date_creation_max")

@@ -5,13 +5,16 @@ from app.modules.clients.service import ClientService
 from app.modules.colis import storage
 from app.modules.colis.exceptions import (
     ColisNotAssignableException, ColisNotDeletableException, ColisNotEditableException,
-    ColisNotFoundException, InvalidPreuveFileException, LivreurZoneMismatchException,
+    ColisNotFoundException, InvalidDateRangeException, InvalidPreuveFileException, LivreurZoneMismatchException,
     PreuveNotAllowedException, PreuveRequiredException, PrioriteLockedException,
 )
 from app.modules.colis.mapper import to_detail, to_entity, to_read
 from app.modules.colis.models import Colis, HistoriqueLivraison, Statut
 from app.modules.colis.repository import ColisRepository
-from app.modules.colis.schemas import ColisCreate, ColisDetail, ColisRead, LivreurAssign, PrioriteChange, StatutChange
+from app.modules.colis.schemas import (
+    ColisCreate, ColisDetail, ColisFilters, ColisRead, LivreurAssign, PrioriteChange,
+    SortField, SortOrder, StatutChange,
+)
 from app.modules.colis.service import ColisService
 from app.modules.colis.state_machine import check_transition
 from app.modules.destinataires.service import DestinataireService
@@ -92,8 +95,13 @@ class ColisServiceImpl(ColisService):
     def get(self, colis_id: int) -> ColisDetail:
         return self._detail(colis_id)
 
-    def list_all(self, page: int, size: int) -> Page[ColisRead]:
-        colis, total = self.repo.find_all(page, size)
+    def list_all(
+        self, page: int, size: int, filters: ColisFilters, sort_by: SortField, order: SortOrder
+    ) -> Page[ColisRead]:
+        if (filters.date_creation_min and filters.date_creation_max
+                and filters.date_creation_min > filters.date_creation_max):
+            raise InvalidDateRangeException()
+        colis, total = self.repo.find_all(page, size, filters, sort_by, order)
         return Page.create([to_read(c) for c in colis], total, page, size)
 
     def change_statut(self, colis_id: int, data: StatutChange) -> ColisDetail:
