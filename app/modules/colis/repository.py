@@ -33,6 +33,10 @@ class ColisRepository:
         self.db.flush()
         return colis
 
+    def delete(self, colis: Colis) -> None:
+        self.db.delete(colis)          # historiques are removed by the cascade
+        self.db.flush()
+
     def add_historique(self, historique: HistoriqueLivraison) -> HistoriqueLivraison:
         self.db.add(historique)
         self.db.flush()

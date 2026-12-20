@@ -41,3 +41,23 @@ class PreuveRequiredException(BusinessRuleException):
         super().__init__(
             f"Le colis {colis_id} n'a pas de preuve de livraison : impossible de passer à LIVRE"
         )
+
+class ColisNotEditableException(BusinessRuleException):
+    def __init__(self, colis_id: int, statut: Statut):
+        super().__init__(
+            f"Le colis {colis_id} est au statut {statut.value} : la modification "
+            f"n'est possible qu'au statut CREE"
+        )
+
+class ColisNotDeletableException(BusinessRuleException):
+    def __init__(self, colis_id: int, statut: Statut):
+        super().__init__(
+            f"Le colis {colis_id} est au statut {statut.value} : la suppression "
+            f"n'est possible qu'au statut CREE"
+        )
+
+class PrioriteLockedException(BusinessRuleException):
+    def __init__(self, colis_id: int):
+        super().__init__(
+            f"Le colis {colis_id} est déjà LIVRE : sa priorité ne peut plus être modifiée"
+        )

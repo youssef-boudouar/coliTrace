@@ -4,13 +4,14 @@ from app.core.pagination import Page
 from app.modules.clients.service import ClientService
 from app.modules.colis import storage
 from app.modules.colis.exceptions import (
-    ColisNotAssignableException, ColisNotFoundException, InvalidPreuveFileException,
-    LivreurZoneMismatchException, PreuveNotAllowedException, PreuveRequiredException,
+    ColisNotAssignableException, ColisNotDeletableException, ColisNotEditableException,
+    ColisNotFoundException, InvalidPreuveFileException, LivreurZoneMismatchException,
+    PreuveNotAllowedException, PreuveRequiredException, PrioriteLockedException,
 )
 from app.modules.colis.mapper import to_detail, to_entity, to_read
 from app.modules.colis.models import Colis, HistoriqueLivraison, Statut
 from app.modules.colis.repository import ColisRepository
-from app.modules.colis.schemas import ColisCreate, ColisDetail, ColisRead, LivreurAssign, StatutChange
+from app.modules.colis.schemas import ColisCreate, ColisDetail, ColisRead, LivreurAssign, PrioriteChange, StatutChange
 from app.modules.colis.service import ColisService
 from app.modules.colis.state_machine import check_transition
 from app.modules.destinataires.service import DestinataireService
@@ -140,4 +141,36 @@ class ColisServiceImpl(ColisService):
             raise
         if ancien:                                            # a new proof replaces the old file
             storage.delete_file(ancien)
+        return self._detail(colis.id)
+
+    def update(self, colis_id: int, data: ColisCreate) -> ColisDetail:
+        colis = self._get_or_404(colis_id)
+        if colis.statut != Statut.CREE:
+            raise ColisNotEditableException(colis.id, colis.statut)
+        self.client_service.get(data.id_client_expediteur)
+        self.destinataire_service.get(data.id_destinataire)
+        zone = self.zone_service.get(data.id_zone)
+        if colis.id_livreur is not None and zone.id != colis.id_zone:
+            colis.id_livreur = None   # the assigned livreur belongs to the old zone
+        for field, value in data.model_dump().items():
+            setattr(colis, field, value)
+        self._add_historique(colis, "Colis modifié")
+        self.db.commit()
+        return self._detail(colis.id)
+
+    def delete(self, colis_id: int) -> None:
+        colis = self._get_or_404(colis_id)
+        if colis.statut != Statut.CREE:
+            raise ColisNotDeletableException(colis.id, colis.statut)
+        self.repo.delete(colis)
+        self.db.commit()
+
+    def change_priorite(self, colis_id: int, data: PrioriteChange) -> ColisDetail:
+        colis = self._get_or_404(colis_id)
+        if colis.statut == Statut.LIVRE:
+            raise PrioriteLockedException(colis.id)
+        ancienne = colis.priorite
+        colis.priorite = data.priorite
+        self._add_historique(colis, f"Priorité {ancienne.value} -> {data.priorite.value}")
+        self.db.commit()
         return self._detail(colis.id)

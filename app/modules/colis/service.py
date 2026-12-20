@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from app.core.pagination import Page
-from app.modules.colis.schemas import ColisCreate, ColisDetail, ColisRead, LivreurAssign, StatutChange
+from app.modules.colis.schemas import ColisCreate, ColisDetail, ColisRead, LivreurAssign, PrioriteChange, StatutChange
 
 class ColisService(ABC):
     @abstractmethod
@@ -23,3 +23,12 @@ class ColisService(ABC):
 
     @abstractmethod
     def upload_preuve(self, colis_id: int, content: bytes) -> ColisDetail: ...
+
+    @abstractmethod
+    def update(self, colis_id: int, data: ColisCreate) -> ColisDetail: ...
+
+    @abstractmethod
+    def delete(self, colis_id: int) -> None: ...
+
+    @abstractmethod
+    def change_priorite(self, colis_id: int, data: PrioriteChange) -> ColisDetail: ...

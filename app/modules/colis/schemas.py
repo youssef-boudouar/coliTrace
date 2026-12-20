@@ -44,3 +44,7 @@ class StatutChange(BaseModel):
 
 class LivreurAssign(BaseModel):
     id_livreur: int
+
+
+class PrioriteChange(BaseModel):
+    priorite: Priorite
