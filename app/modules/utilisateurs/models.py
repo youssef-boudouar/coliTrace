@@ -26,6 +26,6 @@ class Utilisateur(Base):
     date_creation: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now())
     id_livreur: Mapped[int | None] = mapped_column(
-        ForeignKey("livreurs.id", ondelete="RESTRICT"), unique=True)
+        ForeignKey("livreurs.id", ondelete="RESTRICT"), unique=True) # refuses the deletion with an error (you should delete the acc first and just then you can delete the "livreur")
     id_client_expediteur: Mapped[int | None] = mapped_column(
         ForeignKey("clients.id", ondelete="RESTRICT"), unique=True)
