@@ -20,3 +20,10 @@ class ForbiddenException(SDMSException):
 
 class BusinessRuleException(SDMSException):
     """A business rule is not respected"""
+
+class UnauthorizedException(SDMSException):
+    """the request lacks valid authentication credentials"""
+
+class InvalidCredentialsException(UnauthorizedException):
+    def __init__(self):
+        super().__init__("Email ou mot de passe incorrect")
