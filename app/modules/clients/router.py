@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, Query
+from app.modules.auth.dependencies import get_gestionnaire
 from app.core.pagination import Page
 from app.modules.clients.dependencies import get_client_service
 from app.modules.clients.schemas import ClientCreate, ClientRead, ClientUpdate
 from app.modules.clients.service import ClientService
 
-router = APIRouter(prefix="/clients", tags=["clients"])
+router = APIRouter(prefix="/clients", tags=["clients"], dependencies=[Depends(get_gestionnaire)])
 
 @router.post("", response_model=ClientRead, status_code=201)
 def create_client(data: ClientCreate, service: ClientService = Depends(get_client_service)):
