@@ -43,6 +43,13 @@ class ColisRepository:
             select(Colis.id).where(Colis.numero_suivi == numero_suivi)
         ) is not None
 
+    def count_non_livres_by_livreur(self, livreur_id: int) -> int:
+        return self.db.scalar(
+            select(func.count()).select_from(Colis).where(
+                Colis.id_livreur == livreur_id, Colis.statut != Statut.LIVRE
+            )
+        )
+
     def find_all(
         self, page: int, size: int, filters: ColisFilters,
         sort_by: SortField, order: SortOrder,

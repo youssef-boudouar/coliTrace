@@ -40,3 +40,6 @@ class ColisService(ABC):
 
     @abstractmethod
     def change_priorite(self, colis_id: int, data: PrioriteChange) -> ColisDetail: ...
+
+    @abstractmethod
+    def count_non_livres_by_livreur(self, livreur_id: int) -> int: ...

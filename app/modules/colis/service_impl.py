@@ -215,3 +215,6 @@ class ColisServiceImpl(ColisService):
         self._add_historique(colis, f"Priorité {ancienne.value} -> {data.priorite.value}")
         self.db.commit()
         return self._detail(colis.id)
+
+    def count_non_livres_by_livreur(self, livreur_id: int) -> int:
+        return self.repo.count_non_livres_by_livreur(livreur_id)
