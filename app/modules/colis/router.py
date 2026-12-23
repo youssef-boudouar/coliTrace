@@ -1,5 +1,6 @@
 from datetime import datetime
 from fastapi import APIRouter, Depends, File, Query, UploadFile
+from app.modules.auth.dependencies import get_gestionnaire
 from app.core.pagination import Page
 from app.modules.colis.dependencies import get_colis_service
 from app.modules.colis.models import Priorite, Statut
@@ -10,7 +11,7 @@ from app.modules.colis.schemas import (
 from app.modules.colis.service import ColisService
 from app.modules.colis.storage import MAX_PREUVE_SIZE
 
-router = APIRouter(prefix="/colis", tags=["colis"])
+router = APIRouter(prefix="/colis", tags=["colis"], dependencies=[Depends(get_gestionnaire)])
 
 @router.post("", response_model=ColisDetail, status_code=201)
 def create_colis(data: ColisCreate, service: ColisService = Depends(get_colis_service)):
