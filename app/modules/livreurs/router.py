@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, Query
+from app.modules.auth.dependencies import get_gestionnaire
 from app.core.pagination import Page
 from app.modules.livreurs.dependencies import get_livreur_service
 from app.modules.livreurs.schemas import LivreurCreate, LivreurRead, LivreurUpdate
 from app.modules.livreurs.service import LivreurService
 
-router = APIRouter(prefix="/livreurs", tags=["livreurs"])
+router = APIRouter(prefix="/livreurs", tags=["livreurs"], dependencies=[Depends(get_gestionnaire)])
 
 @router.post("", response_model=LivreurRead, status_code=201)
 def create_livreur(data: LivreurCreate, service: LivreurService = Depends(get_livreur_service)):
