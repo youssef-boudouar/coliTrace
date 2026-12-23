@@ -1,7 +1,9 @@
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.core.pagination import Page
-from app.modules.livreurs.exceptions import LivreurInUseException, LivreurNotFoundException
+from app.modules.livreurs.exceptions import (
+    LivreurHasAccountException, LivreurInUseException, LivreurNotFoundException,
+)
 from app.modules.livreurs.mapper import to_entity, to_read
 from app.modules.livreurs.models import Livreur
 from app.modules.livreurs.repository import LivreurRepository
@@ -51,6 +53,8 @@ class LivreurServiceImpl(LivreurService):
 
     def delete(self, livreur_id: int) -> None:
         livreur = self._get_or_404(livreur_id)
+        if livreur.compte is not None:
+            raise LivreurHasAccountException(livreur_id)
         try:
             self.repo.delete(livreur)
             self.db.commit()

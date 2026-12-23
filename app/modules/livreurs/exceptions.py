@@ -7,3 +7,9 @@ class LivreurNotFoundException(NotFoundException):
 class LivreurInUseException(ConflictException):
     def __init__(self, livreur_id: int):
         super().__init__(f"Le livreur {livreur_id} est utilisé et ne peut pas être supprimé")
+
+class LivreurHasAccountException(ConflictException):
+    def __init__(self, livreur_id: int):
+        super().__init__(
+            f"Le livreur {livreur_id} a encore un compte utilisateur : supprimez d'abord le compte"
+        )

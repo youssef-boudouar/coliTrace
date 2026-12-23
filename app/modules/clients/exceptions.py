@@ -11,3 +11,9 @@ class ClientEmailAlreadyExistsException(ConflictException):
 class ClientInUseException(ConflictException):
     def __init__(self, client_id: int):
         super().__init__(f"Le client {client_id} est utilisé et ne peut pas être supprimé")
+
+class ClientHasAccountException(ConflictException):
+    def __init__(self, client_id: int):
+        super().__init__(
+            f"Le client {client_id} a encore un compte utilisateur : supprimez d'abord le compte"
+        )

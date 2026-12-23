@@ -2,7 +2,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.core.pagination import Page
 from app.modules.clients.exceptions import (
-    ClientEmailAlreadyExistsException, ClientInUseException, ClientNotFoundException,
+    ClientEmailAlreadyExistsException, ClientHasAccountException, ClientInUseException,
+    ClientNotFoundException,
 )
 from app.modules.clients.mapper import to_entity, to_read
 from app.modules.clients.models import ClientExpediteur
@@ -50,6 +51,8 @@ class ClientServiceImpl(ClientService):
 
     def delete(self, client_id: int) -> None:
         client = self._get_or_404(client_id)
+        if client.compte is not None:
+            raise ClientHasAccountException(client_id)
         try:
             self.repo.delete(client)
             self.db.commit()

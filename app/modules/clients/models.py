@@ -1,7 +1,8 @@
 from sqlalchemy import String
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
+from app.modules.utilisateurs.models import Utilisateur
 
 
 class ClientExpediteur(Base):
@@ -13,3 +14,8 @@ class ClientExpediteur(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True)
     telephone: Mapped[str] = mapped_column(String(20))
     adresse: Mapped[str] = mapped_column(String(255))
+
+    # the account (if any) that points to this fiche; read-only, the FK lives on utilisateurs
+    compte: Mapped[Utilisateur | None] = relationship(
+        foreign_keys=[Utilisateur.id_client_expediteur], uselist=False, viewonly=True
+    )
