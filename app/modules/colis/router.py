@@ -5,7 +5,7 @@ from app.core.pagination import Page
 from app.modules.colis.dependencies import get_colis_service
 from app.modules.colis.models import Priorite, Statut
 from app.modules.colis.schemas import (
-    ColisCreate, ColisDetail, ColisFilters, ColisRead, LivreurAssign, PrioriteChange,
+    ColisCreate, ColisDetail, ColisFilters, ColisRead, HistoriqueRead, LivreurAssign, PrioriteChange,
     SortField, SortOrder, StatutChange,
 )
 from app.modules.colis.service import ColisService
@@ -82,3 +82,7 @@ def change_priorite(
     colis_id: int, data: PrioriteChange, service: ColisService = Depends(get_colis_service)
 ):
     return service.change_priorite(colis_id, data)
+
+@router.get("/{colis_id}/historique", response_model=list[HistoriqueRead])
+def get_historique(colis_id: int, service: ColisService = Depends(get_colis_service)):
+    return service.get(colis_id).historiques     # 404 if the colis does not exist
