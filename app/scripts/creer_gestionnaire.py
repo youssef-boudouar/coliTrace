@@ -6,6 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
 from app.core.security import hash_password
+# Import every model so the foreign keys of utilisateurs resolve outside the FastAPI app.
+from app.modules.clients import models as _clients_models  # noqa: F401
+from app.modules.livreurs import models as _livreurs_models  # noqa: F401
 from app.modules.utilisateurs.models import RoleUtilisateur, Utilisateur
 from app.modules.utilisateurs.repository import UtilisateurRepository
 
