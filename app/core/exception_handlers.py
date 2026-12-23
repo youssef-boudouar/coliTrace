@@ -9,7 +9,8 @@ from app.core.exceptions import (
     ForbiddenException,
     NotFoundException,
     SDMSException,
-    UnauthorizedException
+    UnauthorizedException,
+    ServiceUnavailableException
 )
 
 STATUS_BY_EXCEPTION = {
@@ -18,6 +19,7 @@ STATUS_BY_EXCEPTION = {
     ForbiddenException: 403,
     BusinessRuleException: 422,
     UnauthorizedException: 401,
+    ServiceUnavailableException: 503,
 }
 
 

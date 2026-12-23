@@ -23,6 +23,11 @@ class BusinessRuleException(SDMSException):
 
 class UnauthorizedException(SDMSException):
     """the request lacks valid authentication credentials"""
+class ServiceUnavailableException(SDMSException):
+    """503: an external service we depend on is down."""
+class ChatbotIndisponibleException(ServiceUnavailableException):
+    def __init__(self):
+        super().__init__("Le service de chatbot est momentanément indisponible")
 
 class InvalidCredentialsException(UnauthorizedException):
     def __init__(self):
