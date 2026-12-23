@@ -71,3 +71,9 @@ class InvalidDateRangeException(BusinessRuleException):
 class NumeroSuiviNotFoundException(NotFoundException):
     def __init__(self, numero_suivi: str):
         super().__init__(f"Aucun colis avec le numéro de suivi {numero_suivi}")
+
+
+class ColisIntrouvableException(NotFoundException):
+    """Same answer whether the colis does not exist or belongs to someone else."""
+    def __init__(self):
+        super().__init__("Colis introuvable")

@@ -14,6 +14,15 @@ class ColisCreate(BaseModel):
     id_destinataire: int
     id_zone: int
 
+class ColisCreateClient(BaseModel):
+    """Body for POST /clients/{client_id}/colis: the client id comes from the path only."""
+    description: str = Field(min_length=1, max_length=500)
+    poids: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    priorite: Priorite = Priorite.NORMALE
+    ville_destination: str = Field(min_length=1, max_length=100)
+    id_destinataire: int
+    id_zone: int
+
 class ColisRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
