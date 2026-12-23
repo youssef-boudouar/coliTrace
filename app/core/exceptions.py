@@ -27,3 +27,12 @@ class UnauthorizedException(SDMSException):
 class InvalidCredentialsException(UnauthorizedException):
     def __init__(self):
         super().__init__("Email ou mot de passe incorrect")
+
+class AuthenticationRequiredException(UnauthorizedException):
+    def __init__(self):
+        super().__init__("Authentification requise")
+
+
+class InvalidTokenException(UnauthorizedException):
+    def __init__(self):
+        super().__init__("Jeton invalide ou expiré")
