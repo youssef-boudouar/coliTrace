@@ -40,3 +40,6 @@ class GroqClientIA(ClientIA):
         except (KeyError, IndexError, ValueError):
             logger.warning("Groq answer has an unexpected format")
             raise ChatbotIndisponibleException()
+
+def get_client_ia() -> ClientIA:
+    return  GroqClientIA()   
