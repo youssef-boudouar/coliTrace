@@ -3,3 +3,7 @@ __pycache__/
 .env
 uploads/*
 !uploads/.gitkeep
+
+.coverage
+htmlcov/
+.pytest_cache/
