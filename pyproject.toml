@@ -13,3 +13,9 @@ dependencies = [
     "pyjwt>=2.15.1",
     "sqlalchemy>=2.1.10",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+]
