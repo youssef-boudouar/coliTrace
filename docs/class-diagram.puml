@@ -16,6 +16,12 @@ enum Priorite {
   HAUTE
 }
 
+enum RoleUtilisateur {
+  GESTIONNAIRE
+  LIVREUR
+  CLIENT
+}
+
 class Zone <<zones>> {
   +id : int <<PK>>
   +nom : str(100)
@@ -73,14 +79,34 @@ class HistoriqueLivraison <<historique_livraisons>> {
   +commentaire : str(500) [0..1]
 }
 
+class Utilisateur <<utilisateurs>> {
+  +id : int <<PK>>
+  +email : str(255) <<unique>>
+  +mot_de_passe_hash : str
+  +role : RoleUtilisateur
+  +date_creation : datetime <<server default now()>>
+  +id_livreur : int [0..1] <<FK livreurs.id>> <<unique>>
+  +id_client_expediteur : int [0..1] <<FK clients.id>> <<unique>>
+}
+
 Zone "1" <-- "0..*" Livreur : id_zone
 Zone "1" <-- "0..*" Colis : id_zone
 ClientExpediteur "1" <-- "0..*" Colis : id_client_expediteur
 Destinataire "1" <-- "0..*" Colis : id_destinataire
 Livreur "0..1" <-- "0..*" Colis : id_livreur
 Colis "1" *-- "0..*" HistoriqueLivraison : historiques\n(relationship, cascade all, delete-orphan,\nordered by id)
+Utilisateur "0..1" -- "0..1" Livreur : id_livreur
+Utilisateur "0..1" -- "0..1" ClientExpediteur : id_client_expediteur
 
 Colis ..> Statut
 Colis ..> Priorite
 HistoriqueLivraison ..> Statut
+Utilisateur --> RoleUtilisateur
+
+note bottom of Utilisateur
+  GESTIONNAIRE: neither id_livreur nor id_client_expediteur
+  LIVREUR: only id_livreur
+  CLIENT: only id_client_expediteur
+  Deleting a fiche that still has an account is refused (RESTRICT)
+end note
 @enduml
