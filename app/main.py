@@ -12,6 +12,7 @@ from app.modules.colis.router_client import router as colis_client_router
 from app.modules.suivi.router import router as suivi_router
 from app.modules.auth.router import router as auth_router
 from app.modules.utilisateurs.router import router as utilisateurs_router
+from app.modules.chatbot.router import router as chatbot_router
 
 
 setup_logging()
@@ -33,7 +34,7 @@ app.include_router(colis_client_router)
 app.include_router(suivi_router)
 app.include_router(auth_router)
 app.include_router(utilisateurs_router)
-
+app.include_router(chatbot_router)
 
 @app.get("/", tags=["root"])
 def root():
