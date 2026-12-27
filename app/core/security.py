@@ -1,8 +1,6 @@
 import bcrypt
 import jwt
 from datetime import datetime, timedelta, timezone
-import os
-from dotenv import load_dotenv
 
 
 from app.core.config import settings
