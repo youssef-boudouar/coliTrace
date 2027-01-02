@@ -10,7 +10,8 @@ from app.core.exceptions import (
     NotFoundException,
     SDMSException,
     UnauthorizedException,
-    ServiceUnavailableException
+    ServiceUnavailableException,
+    TooManyRequestsException,
 )
 
 STATUS_BY_EXCEPTION = {
@@ -20,6 +21,7 @@ STATUS_BY_EXCEPTION = {
     BusinessRuleException: 422,
     UnauthorizedException: 401,
     ServiceUnavailableException: 503,
+    TooManyRequestsException: 429,
 }
 
 

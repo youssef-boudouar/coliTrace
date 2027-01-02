@@ -1,0 +1,12 @@
+.git
+.gitignore
+.env
+.env.*
+.venv
+uploads
+tests
+docs
+.coverage
+htmlcov
+.pytest_cache
+**/__pycache__

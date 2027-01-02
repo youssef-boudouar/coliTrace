@@ -5,6 +5,10 @@ import os
 os.environ["DATABASE_URL"] = "postgresql+psycopg://sdms:sdms@localhost:5433/colitrace_test"
 os.environ["JWT_SECRET_KEY"] = "test-only-secret-key-never-used-outside-the-tests"
 os.environ["CORS_ORIGINS"] = '["http://localhost:5173"]'
+os.environ["GROQ_API_KEY"] = ""   # the tests can never reach Groq
+os.environ["CHATBOT_MAX_QUESTIONS"] = "30"
+os.environ["CHATBOT_PERIODE_SECONDES"] = "600"
+os.environ["DEMO_VISITOR_CLIENT_ID"] = ""
 
 from itertools import count
 from pathlib import Path
@@ -20,6 +24,7 @@ from app.core.exceptions import ChatbotIndisponibleException
 from app.core.security import hash_password
 from app.main import app
 from app.modules.chatbot.client_ia import ClientIA, get_client_ia
+from app.modules.chatbot.limite import limite_questions
 from app.modules.clients.repository import ClientRepository
 from app.modules.clients.schemas import ClientCreate
 from app.modules.clients.service_impl import ClientServiceImpl
@@ -71,6 +76,11 @@ def base_vide(request):
         _verifier_base_de_test(connexion.scalar(text("SELECT current_database()")))
         tables = ", ".join(f'"{table.name}"' for table in Base.metadata.sorted_tables)
         connexion.execute(text(f"TRUNCATE {tables} RESTART IDENTITY CASCADE"))
+
+
+@pytest.fixture(autouse=True)
+def compteur_questions_a_zero():
+    limite_questions.reinitialiser()
 
 
 @pytest.fixture

@@ -29,6 +29,13 @@ class ChatbotIndisponibleException(ServiceUnavailableException):
     def __init__(self):
         super().__init__("Le service de chatbot est momentanément indisponible")
 
+class TooManyRequestsException(SDMSException):
+    """429: a usage limit is reached."""
+
+class LimiteChatbotAtteinteException(TooManyRequestsException):
+    def __init__(self):
+        super().__init__("Trop de questions en ce moment. Réessayez dans quelques minutes.")
+
 class InvalidCredentialsException(UnauthorizedException):
     def __init__(self):
         super().__init__("Email ou mot de passe incorrect")
