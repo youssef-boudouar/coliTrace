@@ -1,5 +1,7 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
+from app.core.config import settings
 from app.core.exception_handlers import register_exception_handlers
 from app.core.logger import setup_logging
 from app.modules.zones.router import router as zones_router
@@ -21,6 +23,13 @@ app = FastAPI(
     title="ColiTrace",
     description="SmartLogi SDMS: Smart Delivery Management System",
     version="0.1.0",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_methods=["GET", "POST", "PUT", "PATCH"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 register_exception_handlers(app)

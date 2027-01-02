@@ -4,6 +4,7 @@ import os
 # Assigned (not setdefault) so the tests can never pick up the dev database.
 os.environ["DATABASE_URL"] = "postgresql+psycopg://sdms:sdms@localhost:5433/colitrace_test"
 os.environ["JWT_SECRET_KEY"] = "test-only-secret-key-never-used-outside-the-tests"
+os.environ["CORS_ORIGINS"] = '["http://localhost:5173"]'
 
 from itertools import count
 from pathlib import Path
